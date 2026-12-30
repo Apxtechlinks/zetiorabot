@@ -22,12 +22,15 @@ import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as AdminWhatsappRouteImport } from './routes/admin/whatsapp'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppAiRouteImport } from './routes/app/ai'
+import { Route as AppBookingsRouteImport } from './routes/app/bookings'
+import { Route as AppBranchesRouteImport } from './routes/app/branches'
 import { Route as AppCustomersRouteImport } from './routes/app/customers'
 import { Route as AppInboxRouteImport } from './routes/app/inbox'
 import { Route as AppKnowledgeRouteImport } from './routes/app/knowledge'
 import { Route as AppOrdersRouteImport } from './routes/app/orders'
 import { Route as AppProductsRouteImport } from './routes/app/products'
 import { Route as AppSettingsRouteImport } from './routes/app/settings'
+import { Route as AppStaffRouteImport } from './routes/app/staff'
 import { Route as AppUsageRouteImport } from './routes/app/usage'
 import { Route as AppWhatsappRouteImport } from './routes/app/whatsapp'
 import { Route as ApiPublicWhatsappConnectionStateRouteImport } from './routes/api/public/whatsapp/connection-state'
@@ -101,6 +104,16 @@ const AppAiRoute = AppAiRouteImport.update({
   path: '/ai',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppBookingsRoute = AppBookingsRouteImport.update({
+  id: '/bookings',
+  path: '/bookings',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppBranchesRoute = AppBranchesRouteImport.update({
+  id: '/branches',
+  path: '/branches',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppCustomersRoute = AppCustomersRouteImport.update({
   id: '/customers',
   path: '/customers',
@@ -129,6 +142,11 @@ const AppProductsRoute = AppProductsRouteImport.update({
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppStaffRoute = AppStaffRouteImport.update({
+  id: '/staff',
+  path: '/staff',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppUsageRoute = AppUsageRouteImport.update({
@@ -183,12 +201,15 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AdminUsersRoute
   '/admin/whatsapp': typeof AdminWhatsappRoute
   '/app/ai': typeof AppAiRoute
+  '/app/bookings': typeof AppBookingsRoute
+  '/app/branches': typeof AppBranchesRoute
   '/app/customers': typeof AppCustomersRoute
   '/app/inbox': typeof AppInboxRoute
   '/app/knowledge': typeof AppKnowledgeRoute
   '/app/orders': typeof AppOrdersRoute
   '/app/products': typeof AppProductsRoute
   '/app/settings': typeof AppSettingsRoute
+  '/app/staff': typeof AppStaffRoute
   '/app/usage': typeof AppUsageRoute
   '/app/whatsapp': typeof AppWhatsappRoute
   '/admin/': typeof AdminIndexRoute
@@ -209,12 +230,15 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AdminUsersRoute
   '/admin/whatsapp': typeof AdminWhatsappRoute
   '/app/ai': typeof AppAiRoute
+  '/app/bookings': typeof AppBookingsRoute
+  '/app/branches': typeof AppBranchesRoute
   '/app/customers': typeof AppCustomersRoute
   '/app/inbox': typeof AppInboxRoute
   '/app/knowledge': typeof AppKnowledgeRoute
   '/app/orders': typeof AppOrdersRoute
   '/app/products': typeof AppProductsRoute
   '/app/settings': typeof AppSettingsRoute
+  '/app/staff': typeof AppStaffRoute
   '/app/usage': typeof AppUsageRoute
   '/app/whatsapp': typeof AppWhatsappRoute
   '/admin': typeof AdminIndexRoute
@@ -238,12 +262,15 @@ export interface FileRoutesById {
   '/admin/users': typeof AdminUsersRoute
   '/admin/whatsapp': typeof AdminWhatsappRoute
   '/app/ai': typeof AppAiRoute
+  '/app/bookings': typeof AppBookingsRoute
+  '/app/branches': typeof AppBranchesRoute
   '/app/customers': typeof AppCustomersRoute
   '/app/inbox': typeof AppInboxRoute
   '/app/knowledge': typeof AppKnowledgeRoute
   '/app/orders': typeof AppOrdersRoute
   '/app/products': typeof AppProductsRoute
   '/app/settings': typeof AppSettingsRoute
+  '/app/staff': typeof AppStaffRoute
   '/app/usage': typeof AppUsageRoute
   '/app/whatsapp': typeof AppWhatsappRoute
   '/admin/': typeof AdminIndexRoute
@@ -268,12 +295,15 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/admin/whatsapp'
     | '/app/ai'
+    | '/app/bookings'
+    | '/app/branches'
     | '/app/customers'
     | '/app/inbox'
     | '/app/knowledge'
     | '/app/orders'
     | '/app/products'
     | '/app/settings'
+    | '/app/staff'
     | '/app/usage'
     | '/app/whatsapp'
     | '/admin/'
@@ -294,12 +324,15 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/admin/whatsapp'
     | '/app/ai'
+    | '/app/bookings'
+    | '/app/branches'
     | '/app/customers'
     | '/app/inbox'
     | '/app/knowledge'
     | '/app/orders'
     | '/app/products'
     | '/app/settings'
+    | '/app/staff'
     | '/app/usage'
     | '/app/whatsapp'
     | '/admin'
@@ -322,12 +355,15 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/admin/whatsapp'
     | '/app/ai'
+    | '/app/bookings'
+    | '/app/branches'
     | '/app/customers'
     | '/app/inbox'
     | '/app/knowledge'
     | '/app/orders'
     | '/app/products'
     | '/app/settings'
+    | '/app/staff'
     | '/app/usage'
     | '/app/whatsapp'
     | '/admin/'
@@ -444,6 +480,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAiRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/app/bookings': {
+      id: '/app/bookings'
+      path: '/bookings'
+      fullPath: '/app/bookings'
+      preLoaderRoute: typeof AppBookingsRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/branches': {
+      id: '/app/branches'
+      path: '/branches'
+      fullPath: '/app/branches'
+      preLoaderRoute: typeof AppBranchesRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/app/customers': {
       id: '/app/customers'
       path: '/customers'
@@ -484,6 +534,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/app/settings'
       preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/staff': {
+      id: '/app/staff'
+      path: '/staff'
+      fullPath: '/app/staff'
+      preLoaderRoute: typeof AppStaffRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/app/usage': {
@@ -564,12 +621,15 @@ const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
 
 interface AppRouteRouteChildren {
   AppAiRoute: typeof AppAiRoute
+  AppBookingsRoute: typeof AppBookingsRoute
+  AppBranchesRoute: typeof AppBranchesRoute
   AppCustomersRoute: typeof AppCustomersRoute
   AppInboxRoute: typeof AppInboxRoute
   AppKnowledgeRoute: typeof AppKnowledgeRoute
   AppOrdersRoute: typeof AppOrdersRoute
   AppProductsRoute: typeof AppProductsRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppStaffRoute: typeof AppStaffRoute
   AppUsageRoute: typeof AppUsageRoute
   AppWhatsappRoute: typeof AppWhatsappRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -577,12 +637,15 @@ interface AppRouteRouteChildren {
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppAiRoute: AppAiRoute,
+  AppBookingsRoute: AppBookingsRoute,
+  AppBranchesRoute: AppBranchesRoute,
   AppCustomersRoute: AppCustomersRoute,
   AppInboxRoute: AppInboxRoute,
   AppKnowledgeRoute: AppKnowledgeRoute,
   AppOrdersRoute: AppOrdersRoute,
   AppProductsRoute: AppProductsRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppStaffRoute: AppStaffRoute,
   AppUsageRoute: AppUsageRoute,
   AppWhatsappRoute: AppWhatsappRoute,
   AppIndexRoute: AppIndexRoute,

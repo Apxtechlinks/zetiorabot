@@ -30,7 +30,9 @@ export function DashboardShell({
   const nav = (
     <nav className="flex flex-col gap-1 p-3">
       {items.map((item) => {
-        const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
+        // The section home ("/app", "/admin") is active only on its own page, not on every page below it.
+        const isHome = item.to === items[0]?.to;
+        const active = pathname === item.to || (!isHome && pathname.startsWith(`${item.to}/`));
         const Icon = item.icon;
         return (
           <Link

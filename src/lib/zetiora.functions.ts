@@ -27,5 +27,8 @@ export const weeklyShopReport=createServerFn({method:"POST"}).middleware([requir
  const {data:biz,error}=await context.supabase.from("businesses").select("plan_id").eq("id",data.businessId).single();if(error)throw error;
  const {getPlan}=await import("./plans");if(!getPlan(biz.plan_id).weeklyReport)throw new Error("Ripoti ya wiki inahitaji Growth au Business.");
  const start=new Date(Date.now()-7*86400000).toISOString();
- const r=await context.supabase.rpc("shop_weekly_report",{b:data.businessId,since:start});if(r.error)throw r.error;return r.data as {orders:number;revenue:number;customers:number;bookings:number};
+ const r=await context.supabase.rpc("shop_weekly_report",{b:data.businessId,since:start});if(r.error)throw r.error;
+ const row=(r.data&&typeof r.data==="object"&&!Array.isArray(r.data)?r.data:{}) as Record<string,unknown>;
+ const n=(k:string)=>{const v=Number(row[k]);return Number.isFinite(v)?v:0;};
+ return {orders:n("orders"),revenue:n("revenue"),customers:n("customers"),bookings:n("bookings")};
 });

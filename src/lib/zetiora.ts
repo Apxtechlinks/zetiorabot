@@ -14,4 +14,4 @@ export function mapOrderStatus(status: string): "PENDING" | "CONFIRMED" | "PROCE
  const map = { PENDING:"PENDING", PAID:"CONFIRMED", CONFIRMED:"CONFIRMED", PROCESSING:"PROCESSING", SHIPPED:"PROCESSING", DELIVERED:"COMPLETED", COMPLETED:"COMPLETED", CANCELLED:"CANCELLED" } as const;
  return map[s as keyof typeof map] ?? null;
 }
-export function syncedAvailability(p: {availability?: string; stock?: number}) { return p.availability ?? ((p.stock ?? 0) > 0 ? "IN_STOCK" : "OUT_OF_STOCK"); }
+export function syncedAvailability(p: { availability?: string | undefined; stock?: number | undefined }) { return p.availability ?? ((p.stock ?? 0) > 0 ? "IN_STOCK" : "OUT_OF_STOCK"); }

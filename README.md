@@ -8,8 +8,9 @@ provider is not configured, the app says so instead of faking a result.
 ## What's inside
 
 - **Landing page** at `/`
-- **Business dashboard** at `/app` — Overview, Inbox, WhatsApp, Products,
-  Knowledge Base, AI & Prompts, Customers, Orders, Usage, Settings
+- **Business dashboard** at `/app` — Overview (with weekly report), Inbox,
+  WhatsApp, Products, Knowledge Base, AI & Prompts, Customers, Orders
+  (with Marketplace delivery and retry), Bookings, Branches, Staff, Usage, Settings
 - **Owner console** at `/admin` — Overview, Businesses, Users, WhatsApp Accounts,
   Usage, System Logs, Settings (super admins only)
 - **AI reply pipeline** that reads the business profile, published knowledge,
@@ -37,6 +38,11 @@ The contract with the external service lives in `src/services/whatsapp/contract.
 All database reads from the browser go through `src/services/db.ts`.
 
 ## Environment
+
+The dashboard builds for Vercel automatically (`VERCEL` is set there) and for
+Node elsewhere. On Vercel leave Output Directory empty and add no catch-all
+rewrite. Database: run `supabase/self-host/schema.sql` once, then
+`supabase/self-host/003_zetiora_integration.sql` (safe to re-run after updates).
 
 For independent GitHub → Railway deployment, follow [RAILWAY.md](./RAILWAY.md).
 The app and WhatsApp worker have separate Dockerfiles. `.env.example` lists the

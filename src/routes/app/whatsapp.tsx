@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
+import { useBusinessPlan } from "@/hooks/usePlan";
 import { formatDate, label } from "@/lib/domain";
 import {
   whatsappConnect,
@@ -21,7 +22,7 @@ import {
   whatsappStatus,
 } from "@/lib/whatsapp.functions";
 import { pageHead } from "@/lib/seo";
-import { whatsappAccountsService, type WhatsappAccount } from "@/services/db";
+import { whatsappAccountsService } from "@/services/db";
 import type { WhatsappResult } from "@/services/whatsapp/contract";
 
 export const Route = createFileRoute("/app/whatsapp")({
@@ -49,6 +50,8 @@ function WhatsappPage() {
   const [phone, setPhone] = useState("");
   const [pairing, setPairing] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const { plan } = useBusinessPlan(businessId);
 
   const connectFn = useServerFn(whatsappConnect);
   const disconnectFn = useServerFn(whatsappDisconnect);
@@ -59,11 +62,30 @@ function WhatsappPage() {
 
   const accountQuery = useQuery({
     queryKey: ["whatsapp-account", businessId],
-    queryFn: () => whatsappAccountsService.ensure(businessId!),
+    queryFn: () => whatsappAccountsService.list(businessId!),
     enabled: Boolean(businessId),
   });
 
-  const account = accountQuery.data as WhatsappAccount | undefined;
+  const accounts = accountQuery.data ?? [];
+  const account = accounts.find((a) => a.id === selectedId) ?? accounts[0];
+  const canAddNumber = accounts.length > 0 && accounts.length < plan.maxWhatsapp;
+
+  const selectAccount = (id: string) => {
+    setSelectedId(id);
+    setPhone("");
+    setPairing(null);
+    setQr(null);
+  };
+
+  const addAccount = useMutation({
+    mutationFn: () => whatsappAccountsService.add(businessId!),
+    onSuccess: async (created) => {
+      await queryClient.invalidateQueries({ queryKey: ["whatsapp-account", businessId] });
+      selectAccount(created.id);
+      toast.success("Number added. Link it below.");
+    },
+    onError: () => toast.error("Your plan does not allow another WhatsApp number."),
+  });
 
   const statusQuery = useQuery({
     queryKey: ["whatsapp-status", account?.id],
@@ -147,6 +169,31 @@ function WhatsappPage() {
         <Card className="border-destructive/30 bg-destructive/5">
           <CardContent className="py-4 text-sm text-destructive">{serviceMessage}</CardContent>
         </Card>
+      ) : null}
+
+      {accounts.length > 1 || canAddNumber ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {accounts.map((a, i) => (
+            <Button
+              key={a.id}
+              size="sm"
+              variant={a.id === account?.id ? "default" : "outline"}
+              onClick={() => selectAccount(a.id)}
+            >
+              {a.phone_number ?? `Number ${i + 1}`}
+            </Button>
+          ))}
+          {canAddNumber ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={addAccount.isPending}
+              onClick={() => addAccount.mutate()}
+            >
+              Add another number
+            </Button>
+          ) : null}
+        </div>
       ) : null}
 
       <Card>

@@ -1,12 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 
 import { EmptyState, ErrorState, LoadingState, PageHeader, StatCard } from "@/components/common/states";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
-import { formatDate, label } from "@/lib/domain";
+import { useBusinessPlan } from "@/hooks/usePlan";
+import { formatDate, formatMoney, label } from "@/lib/domain";
 import { pageHead } from "@/lib/seo";
+import { weeklyShopReport } from "@/lib/zetiora.functions";
 import { overviewService } from "@/services/db";
 
 export const Route = createFileRoute("/app/")({
@@ -16,6 +19,57 @@ export const Route = createFileRoute("/app/")({
   ),
   component: Overview,
 });
+
+function WeeklyReport({ businessId }: { businessId: string }) {
+  const { plan, isLoading: planLoading } = useBusinessPlan(businessId);
+  const reportFn = useServerFn(weeklyShopReport);
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["weekly-report", businessId],
+    queryFn: () => reportFn({ data: { businessId } }),
+    enabled: plan.weeklyReport,
+  });
+
+  if (planLoading) return null;
+
+  return (
+    <Card className="mt-6">
+      <CardHeader>
+        <CardTitle className="text-base">Weekly report</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {!plan.weeklyReport ? (
+          <p className="text-sm text-muted-foreground">
+            The weekly report is part of Growth and Business.{" "}
+            <Link to="/app/usage" className="font-medium text-primary underline underline-offset-4">
+              See plans
+            </Link>
+          </p>
+        ) : isLoading ? (
+          <LoadingState />
+        ) : error || !data ? (
+          <p className="text-sm text-destructive">The weekly report could not be loaded.</p>
+        ) : (
+          <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {[
+              ["Orders", data.orders.toLocaleString("en-US")],
+              ["Revenue", formatMoney(data.revenue)],
+              ["Active customers", data.customers.toLocaleString("en-US")],
+              ["Bookings", data.bookings.toLocaleString("en-US")],
+            ].map(([name, value]) => (
+              <div key={name}>
+                <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{name}</dt>
+                <dd className="mt-1 text-xl font-semibold text-foreground">{value}</dd>
+              </div>
+            ))}
+            <p className="col-span-2 text-xs text-muted-foreground lg:col-span-4">
+              Last 7 days. Cancelled orders are not counted.
+            </p>
+          </dl>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 function Overview() {
   const { business } = useAuth();
@@ -69,6 +123,8 @@ function Overview() {
         <StatCard label="Products" value={data.products} />
         <StatCard label="Orders" value={data.orders} />
       </div>
+
+      <WeeklyReport businessId={businessId} />
 
       <Card className="mt-6">
         <CardHeader>

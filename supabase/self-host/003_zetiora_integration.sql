@@ -73,7 +73,8 @@ BEGIN
 END $$;
 
 -- Enforce capacity at the data boundary, including API sync and hidden search results.
-CREATE OR REPLACE FUNCTION public.enforce_shop_capacity() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$
+-- SECURITY DEFINER: staff cannot read the plan row for update, so without it their limit fell back to the trial's.
+CREATE OR REPLACE FUNCTION public.enforce_shop_capacity() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE p text; n integer; lim integer; owner uuid;
 BEGIN
  SELECT plan_id,owner_id INTO p,owner FROM public.businesses WHERE id=NEW.business_id FOR UPDATE;
@@ -179,3 +180,15 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION activate_shop_subscription(uuid,text,boolean,boolean) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION activate_shop_subscription(uuid,text,boolean,boolean) TO service_role;
+
+-- Weekly shop report (Growth and Business). Runs as the signed-in member, so row-level security applies.
+CREATE OR REPLACE FUNCTION public.shop_weekly_report(b uuid,since timestamptz)
+RETURNS jsonb LANGUAGE sql STABLE SET search_path=public AS $$
+ SELECT jsonb_build_object(
+  'orders',(SELECT count(*) FROM orders WHERE business_id=b AND created_at>=since AND status<>'CANCELLED'),
+  'revenue',(SELECT coalesce(sum(total),0) FROM orders WHERE business_id=b AND created_at>=since AND status<>'CANCELLED'),
+  'customers',(SELECT count(*) FROM contacts WHERE business_id=b AND last_interaction_at>=since),
+  'bookings',(SELECT count(*) FROM bookings WHERE business_id=b AND created_at>=since));
+$$;
+REVOKE ALL ON FUNCTION shop_weekly_report(uuid,timestamptz) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION shop_weekly_report(uuid,timestamptz) TO authenticated,service_role;

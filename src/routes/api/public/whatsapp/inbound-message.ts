@@ -141,18 +141,40 @@ export const Route = createFileRoute("/api/public/whatsapp/inbound-message")({
           aiMode = created.ai_mode;
         }
 
-        await supabaseAdmin.from("messages").insert({
-          business_id: businessId,
-          conversation_id: conversationId,
-          sender_type: "CUSTOMER",
-          sender: input.phone,
-          content: input.message,
-          message_type: input.messageType,
-          external_id: input.externalId ?? null,
-        });
-        await supabaseAdmin
-          .from("usage_events")
-          .insert({ business_id: businessId, event_type: "MESSAGE", quantity: 1 });
+        // A redelivered WhatsApp message reuses its stored row, so an order placed
+        // from it is found again instead of being created twice.
+        let messageId: string | null = null;
+        if (input.externalId) {
+          const { data: seen } = await supabaseAdmin
+            .from("messages")
+            .select("id")
+            .eq("conversation_id", conversationId)
+            .eq("sender_type", "CUSTOMER")
+            .eq("external_id", input.externalId)
+            .limit(1)
+            .maybeSingle();
+          messageId = seen?.id ?? null;
+        }
+        if (!messageId) {
+          const { data: insertedMsg, error: messageError } = await supabaseAdmin
+            .from("messages")
+            .insert({
+              business_id: businessId,
+              conversation_id: conversationId,
+              sender_type: "CUSTOMER",
+              sender: input.phone,
+              content: input.message,
+              message_type: input.messageType,
+              external_id: input.externalId ?? null,
+            })
+            .select("id")
+            .single();
+          if (messageError || !insertedMsg) return json({ ok: false, code: "DB_ERROR" }, 500);
+          messageId = insertedMsg.id;
+          await supabaseAdmin
+            .from("usage_events")
+            .insert({ business_id: businessId, event_type: "MESSAGE", quantity: 1 });
+        }
 
         if (aiMode !== "AI_ACTIVE") {
           return json({ ok: true, conversationId, reply: null, reason: "HUMAN_ACTIVE" });
@@ -187,7 +209,7 @@ export const Route = createFileRoute("/api/public/whatsapp/inbound-message")({
           customerPhone: input.phone,
           customerName: input.name ?? null,
           customerMessage: input.message,
-          ...(messageId ? {messageId} : {}),
+          messageId,
         });
 
         if (!result.ok) {

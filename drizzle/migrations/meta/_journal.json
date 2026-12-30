@@ -5,8 +5,15 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1798623978497,
-      "tag": "0000_zetiora_integration_and_shop_plans",
+      "when": 1798631972336,
+      "tag": "0000_zetiora_full_setup",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798632198931,
+      "tag": "0001_plan_limits_apply_to_staff",
       "breakpoints": true
     }
   ]

@@ -10,6 +10,9 @@ import {
   ShoppingCart,
   Users,
   BarChart3,
+  CalendarClock,
+  Store,
+  UserCog,
 } from "lucide-react";
 import { useEffect } from "react";
 
@@ -37,6 +40,9 @@ const items: NavItem[] = [
   { to: "/app/ai", label: "AI & Prompts", icon: Bot },
   { to: "/app/customers", label: "Customers", icon: Users },
   { to: "/app/orders", label: "Orders", icon: ShoppingCart },
+  { to: "/app/bookings", label: "Bookings", icon: CalendarClock },
+  { to: "/app/branches", label: "Branches", icon: Store },
+  { to: "/app/staff", label: "Staff", icon: UserCog },
   { to: "/app/usage", label: "Usage", icon: BarChart3 },
   { to: "/app/settings", label: "Settings", icon: Settings },
 ];

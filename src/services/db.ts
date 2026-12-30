@@ -288,6 +288,8 @@ export const overviewService = {
           .from("whatsapp_accounts")
           .select("*")
           .eq("business_id", businessId)
+          .order("created_at", { ascending: true })
+          .limit(1)
           .maybeSingle()
           .then((r) => r.data),
         supabase
@@ -313,21 +315,28 @@ export const overviewService = {
 
 /* -------------------------------- whatsapp ------------------------------ */
 export const whatsappAccountsService = {
-  async get(businessId: string) {
-    return unwrap(
-      await supabase.from("whatsapp_accounts").select("*").eq("business_id", businessId).maybeSingle(),
-    );
+  /** Every number of the business, oldest first. Creates the first one when none exists. */
+  async list(businessId: string) {
+    const rows =
+      unwrap(
+        await supabase
+          .from("whatsapp_accounts")
+          .select("*")
+          .eq("business_id", businessId)
+          .order("created_at", { ascending: true }),
+      ) ?? [];
+    if (rows.length > 0) return rows;
+    return [await whatsappAccountsService.add(businessId)];
   },
-  async ensure(businessId: string, phoneNumber?: string | null) {
-    const existing = await whatsappAccountsService.get(businessId);
-    if (existing) return existing;
-    return unwrap(
-      await supabase
-        .from("whatsapp_accounts")
-        .insert({ business_id: businessId, phone_number: phoneNumber ?? null })
-        .select()
-        .single(),
-    );
+  /** The database rejects this when the plan's WhatsApp limit is reached. */
+  async add(businessId: string) {
+    const { data, error } = await supabase
+      .from("whatsapp_accounts")
+      .insert({ business_id: businessId })
+      .select()
+      .single();
+    if (error || !data) throw new Error(error?.message ?? "The WhatsApp number could not be added.");
+    return data;
   },
   async setPhone(id: string, phoneNumber: string) {
     return unwrap(
@@ -338,6 +347,56 @@ export const whatsappAccountsService = {
         .select()
         .single(),
     );
+  },
+};
+
+/* ------------------------------- bookings ------------------------------- */
+export type Booking = Tables<"bookings">;
+export const BOOKING_STATUSES = ["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"] as const;
+export type BookingStatus = (typeof BOOKING_STATUSES)[number];
+
+export const bookingsService = {
+  async list(businessId: string) {
+    return (
+      unwrap(
+        await supabase
+          .from("bookings")
+          .select("*, contacts(name, phone)")
+          .eq("business_id", businessId)
+          .order("starts_at", { ascending: false })
+          .limit(200),
+      ) ?? []
+    );
+  },
+  async updateStatus(id: string, status: BookingStatus) {
+    return unwrap(await supabase.from("bookings").update({ status }).eq("id", id).select().single());
+  },
+};
+
+/* ------------------------------- branches ------------------------------- */
+export type Branch = Tables<"shop_branches">;
+
+export const branchesService = {
+  async list(businessId: string) {
+    return (
+      unwrap(
+        await supabase
+          .from("shop_branches")
+          .select("*")
+          .eq("business_id", businessId)
+          .order("created_at", { ascending: true }),
+      ) ?? []
+    );
+  },
+  async create(input: TablesInsert<"shop_branches">) {
+    return unwrap(await supabase.from("shop_branches").insert(input).select().single());
+  },
+  async update(id: string, input: TablesUpdate<"shop_branches">) {
+    return unwrap(await supabase.from("shop_branches").update(input).eq("id", id).select().single());
+  },
+  async remove(id: string) {
+    const { error } = await supabase.from("shop_branches").delete().eq("id", id);
+    if (error) throw new Error(error.message);
   },
 };
 

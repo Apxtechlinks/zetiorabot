@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "17.1"
+    PostgrestVersion: "17.2"
   }
   public: {
     Tables: {
@@ -1114,6 +1114,7 @@ export type Database = {
         }
         Returns: Json
       }
+      shop_weekly_report: { Args: { b: string; since: string }; Returns: Json }
     }
     Enums: {
       ai_mode: "AI_ACTIVE" | "HUMAN_ACTIVE"

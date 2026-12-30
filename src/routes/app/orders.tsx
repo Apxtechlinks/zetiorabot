@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/common/states";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Select,
@@ -16,6 +18,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { formatDate, formatMoney, label, ORDER_STATUSES, type OrderStatus } from "@/lib/domain";
 import { pageHead } from "@/lib/seo";
+import { retryZetioraOrder } from "@/lib/zetiora.functions";
 import { ordersService } from "@/services/db";
 
 export const Route = createFileRoute("/app/orders")({
@@ -37,6 +40,10 @@ interface OrderRow {
   delivery_notes: string | null;
   payment_method: string | null;
   notes: string | null;
+  zetiora_order_id: string | null;
+  zetiora_payment_url: string | null;
+  zetiora_sync_state: string | null;
+  zetiora_sync_error: string | null;
   contacts: { name: string | null; phone: string } | null;
   order_items: { id: string; product_name: string; quantity: number; subtotal: number }[];
 }
@@ -58,6 +65,18 @@ function OrdersPage() {
       ordersService.updateStatus(id, status),
     onSuccess: async () => {
       toast.success("Order updated");
+      await queryClient.invalidateQueries({ queryKey: ["orders", businessId] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const isOwner = business?.role === "OWNER";
+  const retryFn = useServerFn(retryZetioraOrder);
+  const retry = useMutation({
+    mutationFn: (orderId: string) => retryFn({ data: { businessId: businessId!, orderId } }),
+    onSuccess: async (result) => {
+      if (result.ok) toast.success("Order sent to the Marketplace");
+      else toast.error(result.message);
       await queryClient.invalidateQueries({ queryKey: ["orders", businessId] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -141,6 +160,60 @@ function OrdersPage() {
                       </li>
                     ))}
                   </ul>
+                ) : null}
+
+                {order.zetiora_sync_state ? (
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg border border-border px-3 py-2">
+                    <div className="min-w-0 text-sm">
+                      <div className="flex flex-wrap items-center gap-2 text-foreground">
+                        Marketplace
+                        <Badge
+                          variant={
+                            order.zetiora_sync_state === "SYNCED"
+                              ? "default"
+                              : order.zetiora_sync_state === "FAILED"
+                                ? "destructive"
+                                : "secondary"
+                          }
+                        >
+                          {order.zetiora_sync_state === "SYNCED"
+                            ? "Delivered"
+                            : order.zetiora_sync_state === "FAILED"
+                              ? "Not delivered"
+                              : "Waiting"}
+                        </Badge>
+                      </div>
+                      {order.zetiora_sync_state === "FAILED" && order.zetiora_sync_error ? (
+                        <p className="mt-1 text-xs text-destructive">{order.zetiora_sync_error}</p>
+                      ) : null}
+                      {order.zetiora_order_id ? (
+                        <p className="mt-1 truncate text-xs text-muted-foreground">
+                          Marketplace order {order.zetiora_order_id}
+                        </p>
+                      ) : null}
+                      {order.zetiora_payment_url ? (
+                        <a
+                          href={order.zetiora_payment_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 inline-block text-xs font-medium text-primary underline underline-offset-4"
+                        >
+                          Open payment link
+                        </a>
+                      ) : null}
+                    </div>
+                    {isOwner && order.zetiora_sync_state !== "SYNCED" ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="shrink-0"
+                        disabled={retry.isPending}
+                        onClick={() => retry.mutate(order.id)}
+                      >
+                        {retry.isPending && retry.variables === order.id ? "Sending…" : "Send again"}
+                      </Button>
+                    ) : null}
+                  </div>
                 ) : null}
 
                 <div className="grid gap-1 text-xs text-muted-foreground sm:grid-cols-2">
