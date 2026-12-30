@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.17"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -26,6 +26,7 @@ export type Database = {
           system_prompt: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ai_enabled?: boolean
           business_id: string
@@ -65,17 +66,18 @@ export type Database = {
           business_id: string | null
           created_at: string
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           resource_id: string | null
           resource_type: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
           business_id?: string | null
           created_at?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           resource_id?: string | null
           resource_type?: string | null
         }
@@ -85,7 +87,7 @@ export type Database = {
           business_id?: string | null
           created_at?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           resource_id?: string | null
           resource_type?: string | null
         }
@@ -99,6 +101,65 @@ export type Database = {
           },
         ]
       }
+      bookings: {
+        Row: {
+          business_id: string
+          contact_id: string
+          conversation_id: string
+          created_at: string
+          id: string
+          notes: string | null
+          service: string
+          starts_at: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          contact_id: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          service: string
+          starts_at: string
+          status?: string
+        }
+        Update: {
+          business_id?: string
+          contact_id?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          service?: string
+          starts_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bookings_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_members: {
         Row: {
           business_id: string
@@ -108,6 +169,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           created_at?: string
@@ -148,10 +210,11 @@ export type Database = {
           opening_hours: string | null
           payment_methods: string | null
           phone: string | null
-          social_links: Json
+          social_links: NonNullable<Json>
           updated_at: string
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           business_name?: string | null
@@ -165,7 +228,7 @@ export type Database = {
           opening_hours?: string | null
           payment_methods?: string | null
           phone?: string | null
-          social_links?: Json
+          social_links?: NonNullable<Json>
           updated_at?: string
           website?: string | null
         }
@@ -182,7 +245,7 @@ export type Database = {
           opening_hours?: string | null
           payment_methods?: string | null
           phone?: string | null
-          social_links?: Json
+          social_links?: NonNullable<Json>
           updated_at?: string
           website?: string | null
         }
@@ -198,36 +261,113 @@ export type Database = {
       }
       businesses: {
         Row: {
+          ai_replies_used: number
+          billing_cycle: string
           contact_email: string | null
           contact_phone: string | null
           created_at: string
           id: string
+          marketplace_addon: boolean
           name: string
           owner_id: string | null
+          pending_plan_id: string | null
+          plan_expires_at: string | null
+          plan_id: string
+          plan_started_at: string
           status: Database["public"]["Enums"]["business_status"]
           updated_at: string
+          zetiora_last_sync_at: string | null
+          zetiora_orders_enabled: boolean
+          zetiora_seller_id: string | null
+          zetiora_store_slug: string | null
         }
+        ComputedFields: never
         Insert: {
+          ai_replies_used?: number
+          billing_cycle?: string
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string
           id?: string
+          marketplace_addon?: boolean
           name: string
           owner_id?: string | null
+          pending_plan_id?: string | null
+          plan_expires_at?: string | null
+          plan_id?: string
+          plan_started_at?: string
           status?: Database["public"]["Enums"]["business_status"]
+          updated_at?: string
+          zetiora_last_sync_at?: string | null
+          zetiora_orders_enabled?: boolean
+          zetiora_seller_id?: string | null
+          zetiora_store_slug?: string | null
+        }
+        Update: {
+          ai_replies_used?: number
+          billing_cycle?: string
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          marketplace_addon?: boolean
+          name?: string
+          owner_id?: string | null
+          pending_plan_id?: string | null
+          plan_expires_at?: string | null
+          plan_id?: string
+          plan_started_at?: string
+          status?: Database["public"]["Enums"]["business_status"]
+          updated_at?: string
+          zetiora_last_sync_at?: string | null
+          zetiora_orders_enabled?: boolean
+          zetiora_seller_id?: string | null
+          zetiora_store_slug?: string | null
+        }
+        Relationships: []
+      }
+      carts: {
+        Row: {
+          business_id: string
+          contact_id: string
+          created_at: string
+          id: string
+          items: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          contact_id: string
+          created_at?: string
+          id?: string
+          items?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
-          contact_email?: string | null
-          contact_phone?: string | null
+          business_id?: string
+          contact_id?: string
           created_at?: string
           id?: string
-          name?: string
-          owner_id?: string | null
-          status?: Database["public"]["Enums"]["business_status"]
+          items?: NonNullable<Json>
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "carts_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "carts_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       contacts: {
         Row: {
@@ -244,6 +384,7 @@ export type Database = {
           tags: string[]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           created_at?: string
@@ -294,6 +435,7 @@ export type Database = {
           updated_at: string
           whatsapp_account_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ai_mode?: Database["public"]["Enums"]["ai_mode"]
           business_id: string
@@ -352,6 +494,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           category?: Database["public"]["Enums"]["kb_category"]
@@ -396,6 +539,7 @@ export type Database = {
           storage_path: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           created_at?: string
@@ -444,10 +588,11 @@ export type Database = {
           external_id: string | null
           id: string
           message_type: Database["public"]["Enums"]["message_type"]
-          metadata: Json
+          metadata: NonNullable<Json>
           sender: string | null
           sender_type: Database["public"]["Enums"]["sender_type"]
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           content?: string | null
@@ -456,7 +601,7 @@ export type Database = {
           external_id?: string | null
           id?: string
           message_type?: Database["public"]["Enums"]["message_type"]
-          metadata?: Json
+          metadata?: NonNullable<Json>
           sender?: string | null
           sender_type: Database["public"]["Enums"]["sender_type"]
         }
@@ -468,7 +613,7 @@ export type Database = {
           external_id?: string | null
           id?: string
           message_type?: Database["public"]["Enums"]["message_type"]
-          metadata?: Json
+          metadata?: NonNullable<Json>
           sender?: string | null
           sender_type?: Database["public"]["Enums"]["sender_type"]
         }
@@ -502,6 +647,7 @@ export type Database = {
           unit_price: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           created_at?: string
@@ -563,10 +709,17 @@ export type Database = {
           notes: string | null
           order_number: string | null
           payment_method: string | null
+          source_message_id: string | null
           status: Database["public"]["Enums"]["order_status"]
           total: number
           updated_at: string
+          zetiora_order_id: string | null
+          zetiora_payment_url: string | null
+          zetiora_sync_error: string | null
+          zetiora_sync_payload: Json | null
+          zetiora_sync_state: string | null
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           contact_id?: string | null
@@ -579,9 +732,15 @@ export type Database = {
           notes?: string | null
           order_number?: string | null
           payment_method?: string | null
+          source_message_id?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           total?: number
           updated_at?: string
+          zetiora_order_id?: string | null
+          zetiora_payment_url?: string | null
+          zetiora_sync_error?: string | null
+          zetiora_sync_payload?: Json | null
+          zetiora_sync_state?: string | null
         }
         Update: {
           business_id?: string
@@ -595,9 +754,15 @@ export type Database = {
           notes?: string | null
           order_number?: string | null
           payment_method?: string | null
+          source_message_id?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           total?: number
           updated_at?: string
+          zetiora_order_id?: string | null
+          zetiora_payment_url?: string | null
+          zetiora_sync_error?: string | null
+          zetiora_sync_payload?: Json | null
+          zetiora_sync_state?: string | null
         }
         Relationships: [
           {
@@ -631,6 +796,7 @@ export type Database = {
           created_at: string
           currency: string
           description: string | null
+          external_id: string | null
           id: string
           image_url: string | null
           name: string
@@ -641,6 +807,7 @@ export type Database = {
           tags: string[]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           availability?: Database["public"]["Enums"]["product_availability"]
           business_id: string
@@ -648,6 +815,7 @@ export type Database = {
           created_at?: string
           currency?: string
           description?: string | null
+          external_id?: string | null
           id?: string
           image_url?: string | null
           name: string
@@ -665,6 +833,7 @@ export type Database = {
           created_at?: string
           currency?: string
           description?: string | null
+          external_id?: string | null
           id?: string
           image_url?: string | null
           name?: string
@@ -695,6 +864,7 @@ export type Database = {
           phone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -715,21 +885,58 @@ export type Database = {
         }
         Relationships: []
       }
+      shop_branches: {
+        Row: {
+          business_id: string
+          created_at: string
+          id: string
+          location: string
+          name: string
+          price_notes: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          created_at?: string
+          id?: string
+          location: string
+          name: string
+          price_notes?: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          id?: string
+          location?: string
+          name?: string
+          price_notes?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_branches_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       usage_events: {
         Row: {
           business_id: string
           created_at: string
           event_type: string
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           quantity: number
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           created_at?: string
           event_type: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           quantity?: number
         }
         Update: {
@@ -737,7 +944,7 @@ export type Database = {
           created_at?: string
           event_type?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           quantity?: number
         }
         Relationships: [
@@ -757,6 +964,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -786,6 +994,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           connection_state?: Database["public"]["Enums"]["wa_connection_state"]
@@ -824,11 +1033,61 @@ export type Database = {
           },
         ]
       }
+      zetiora_events: {
+        Row: {
+          business_id: string
+          created_at: string
+          event_key: string
+          message: string
+          order_id: string
+          state: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          created_at?: string
+          event_key: string
+          message: string
+          order_id: string
+          state?: string
+          status: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          event_key?: string
+          message?: string
+          order_id?: string
+          state?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "zetiora_events_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "zetiora_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      activate_shop_subscription: {
+        Args: { addon: boolean; annual: boolean; b: string; p: string }
+        Returns: undefined
+      }
       can_access_business: { Args: { _business_id: string }; Returns: boolean }
       has_role: {
         Args: {
@@ -841,8 +1100,20 @@ export type Database = {
         Args: { _business_id: string; _user_id: string }
         Returns: boolean
       }
-      is_super_admin: { Args: never; Returns: boolean }
+      is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       owns_business: { Args: { _business_id: string }; Returns: boolean }
+      place_shop_order: {
+        Args: {
+          address: string
+          b: string
+          c: string
+          order_notes: string
+          payment: string
+          source_id: string
+          v: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       ai_mode: "AI_ACTIVE" | "HUMAN_ACTIVE"

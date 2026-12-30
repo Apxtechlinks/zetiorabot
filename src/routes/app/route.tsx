@@ -16,9 +16,15 @@ import { useEffect } from "react";
 import { DashboardShell, type NavItem } from "@/components/layout/DashboardShell";
 import { LoadingState } from "@/components/common/states";
 import { BusinessOnboarding } from "@/components/Onboarding";
+import { ZetioraLink } from "@/components/ZetioraLink";
 import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/app")({
+  validateSearch: (s: Record<string, unknown>): {zetiora_seller_id?: string; expires?: string; signature?: string} => ({
+    ...(typeof s["zetiora_seller_id"] === "string" ? {zetiora_seller_id:s["zetiora_seller_id"]} : {}),
+    ...(typeof s["expires"] === "string" || typeof s["expires"] === "number" ? {expires:String(s["expires"])} : {}),
+    ...(typeof s["signature"] === "string" ? {signature:s["signature"]} : {}),
+  }),
   component: BusinessLayout,
 });
 
@@ -38,9 +44,10 @@ const items: NavItem[] = [
 function BusinessLayout() {
   const { session, loading, business } = useAuth();
   const navigate = useNavigate();
+  const search = Route.useSearch();
 
   useEffect(() => {
-    if (!loading && !session) void navigate({ to: "/auth" });
+    if (!loading && !session) void navigate({ to: "/auth", search });
   }, [loading, session, navigate]);
 
   if (loading || !session) return <LoadingState label="Checking your session…" />;
@@ -53,6 +60,7 @@ function BusinessLayout() {
       brand="WhatsApp AI Assistant"
       subtitle={business?.name ?? "No business yet"}
     >
+      <ZetioraLink businessId={business.id} {...(search.zetiora_seller_id ? {sellerId:search.zetiora_seller_id} : {})} {...(search.expires ? {expires:search.expires} : {})} {...(search.signature ? {signature:search.signature} : {})} />
       <Outlet />
     </DashboardShell>
   );

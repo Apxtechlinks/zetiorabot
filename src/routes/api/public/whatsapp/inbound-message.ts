@@ -187,6 +187,7 @@ export const Route = createFileRoute("/api/public/whatsapp/inbound-message")({
           customerPhone: input.phone,
           customerName: input.name ?? null,
           customerMessage: input.message,
+          ...(messageId ? {messageId} : {}),
         });
 
         if (!result.ok) {
@@ -217,7 +218,7 @@ export const Route = createFileRoute("/api/public/whatsapp/inbound-message")({
             metadata: { kind: "receipt" },
           });
         }
-        if (sub) {
+        if (sub?.plan_id === "FREE_TRIAL" || (sub && !sub.plan_id)) {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           await (supabaseAdmin as any)
             .from("businesses")

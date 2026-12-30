@@ -4,6 +4,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { getPlan } from "@/lib/plans";
 import type { Database } from "@/integrations/supabase/types";
 import { generateSalesReply, type AiReplyResult } from "@/lib/gemini.server";
 
@@ -31,6 +32,7 @@ export interface BuildAiReplyInput {
   customerPhone: string;
   customerName: string | null;
   customerMessage: string;
+  messageId?: string;
 }
 
 export type SalesReply =
@@ -135,16 +137,19 @@ export async function buildAiReply(supabaseIn: Client, input: BuildAiReplyInput)
 
   const business = businessRes.data;
   if (!business) return { ok: false, code: "UPSTREAM_ERROR", message: "Business not found" };
+  if (cartRes.error) return {ok:false,code:"UPSTREAM_ERROR",message:"Kikapu hakikusomeka. Jaribu tena; hakijafutwa."};
+  const plan = getPlan(business.plan_id);
   const settings = settingsRes.data;
   const prompt = promptRes.data;
   const businessName = settings?.business_name ?? business.name;
 
   let cart: CartItem[] = Array.isArray(cartRes.data?.items) ? (cartRes.data!.items as CartItem[]) : [];
   const saveCart = async () => {
-    await supabase.from("carts").upsert(
+    const {error} = await supabase.from("carts").upsert(
       { business_id: businessId, contact_id: contactId, items: cart, updated_at: new Date().toISOString() },
       { onConflict: "business_id,contact_id" },
     );
+    if(error) throw new Error("Kikapu hakikuhifadhiwa. Jaribu tena.");
   };
 
   const historyRows = (historyRes.data ?? []).slice(1).reverse(); // newest row is the message just stored
@@ -166,12 +171,12 @@ export async function buildAiReply(supabaseIn: Client, input: BuildAiReplyInput)
       media.push({
         type: "image",
         url: p.image_url,
-        caption: [`🛍️ *${p.name}*`, `💰 ${formatTzs(Number(p.price), p.currency)}`, `📦 ${p.availability === "IN_STOCK" ? "Inapatikana" : p.availability === "PREORDER" ? "Pre-order" : "Imeisha kwa sasa"}`, p.description ?? ""].filter(Boolean).join("\n"),
+        caption: [`🛍️ *${p.name}*`, `💰 ${formatTzs(Number(p.price), p.currency)}`, `📦 ${p.availability === "IN_STOCK" ? "Inapatikana" : p.availability === "PREORDER" ? "Pre-order" : "Imeisha kwa sasa"}`, p.description ?? "", p.product_url ?? ""].filter(Boolean).join("\n"),
       });
     }
   };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const productPayload = (p: any) => ({ id: p.id, name: p.name, price: p.price, currency: p.currency, availability: p.availability, in_stock: p.availability !== "OUT_OF_STOCK", ...(Number(p.stock) > 0 ? { stock_left: Number(p.stock) } : {}), description: p.description, category: p.category, has_image: Boolean(p.image_url) });
+  const productPayload = (p: any) => ({ id: p.id, name: p.name, price: p.price, currency: p.currency, availability: p.availability, in_stock: p.availability !== "OUT_OF_STOCK", ...(Number(p.stock) > 0 ? { stock_left: Number(p.stock) } : {}), description: p.description, category: p.category, product_url: p.product_url, has_image: Boolean(p.image_url) });
   const getProduct = async (id: string) =>
     (await supabase.from("products").select("*").eq("business_id", businessId).eq("id", id).maybeSingle()).data;
 
@@ -243,41 +248,48 @@ export async function buildAiReply(supabaseIn: Client, input: BuildAiReplyInput)
           }
         }
         if (!cart.length) return { ok: false, error: "Cart is empty. Call add_to_cart with the product the customer wants (use RECENTLY SHOWN PRODUCTS), then call create_order again." };
-        const total = cartTotal(cart);
-        const orderNumber = `ORD-${Date.now().toString(36).toUpperCase().slice(-6)}`;
-        const currency = "TZS";
-        const paymentMethod = (a.payment_method as string) || settings?.payment_methods || null;
-        const { data: order, error } = await supabase
-          .from("orders")
-          .insert({
-            business_id: businessId,
-            contact_id: contactId,
-            conversation_id: conversationId,
-            order_number: orderNumber,
-            total,
-            currency,
-            delivery_address: String(a.delivery_address ?? ""),
-            payment_method: paymentMethod,
-            notes: (a.notes as string) ?? null,
-          })
-          .select("id")
-          .single();
-        if (error || !order) return { ok: false, error: error?.message ?? "Could not create order" };
-        await supabase.from("order_items").insert(
-          cart.map((i) => ({ business_id: businessId, order_id: order.id, product_id: i.product_id, product_name: i.name, quantity: i.quantity, unit_price: i.unit_price, subtotal: i.unit_price * i.quantity })),
-        );
-        const customer = (a.customer_name as string) || input.customerName || input.customerPhone;
-        if (a.customer_name) await supabase.from("contacts").update({ name: customer }).eq("id", contactId);
-        await supabase.from("contacts").update({ stage: "ORDERED" }).eq("id", contactId);
-        await supabase.from("usage_events").insert({ business_id: businessId, event_type: "ORDER", quantity: 1, metadata: { order_id: order.id } });
-        receipt = buildReceipt({ orderNumber, customer, address: String(a.delivery_address ?? ""), date: new Date(), items: cart, currency, paymentMethod, businessName });
-        cart = [];
+        if (!plan.orders) return {ok:false,error:"Kifurushi hiki hakina oda kamili. Mhamishie mmiliki kwa handoff_to_human."};
         await saveCart();
-        return { ok: true, order_number: orderNumber, total, note: "Receipt will be sent automatically." };
+        const paymentMethod = (a.payment_method as string) || settings?.payment_methods || null;
+        const address = String(a.delivery_address ?? "").trim();
+        const {data:order,error} = await supabase.rpc("place_shop_order",{b:businessId,c:contactId,v:conversationId,source_id:input.messageId??null,address,payment:paymentMethod,order_notes:(a.notes as string)??null});
+        if(error || !order) return {ok:false,error:error?.message??"Oda haikuhifadhiwa"};
+        const customer = (a.customer_name as string) || input.customerName || input.customerPhone;
+        const lines:CartItem[] = order.items ?? cart;
+        let paymentUrl:string|null=null;
+        let syncFailed=false;
+        if(business.zetiora_seller_id && business.marketplace_addon && business.zetiora_orders_enabled!==false) {
+          const prod=await supabase.from("products").select("id,external_id").eq("business_id",businessId).in("id",lines.map(i=>i.product_id));
+          if(prod.error) return {ok:false,error:"Oda imehifadhiwa lakini taarifa za Marketplace hazikusomeka."};
+          const ids=new Map<string,string>((prod.data??[]).map((p:any)=>[p.id,String(p.external_id)]));
+          const payload={zetioraSellerId:business.zetiora_seller_id,externalOrderNumber:order.order_number,externalOrderId:order.id,customerName:customer,customerPhone:input.customerPhone,deliveryAddress:address,paymentMethod,notes:a.notes??null,items:lines.map(i=>({externalId:ids.get(i.product_id),quantity:i.quantity,unitPrice:i.unit_price}))};
+          const saved=await supabase.from("orders").update({zetiora_sync_payload:payload,zetiora_sync_state:"PENDING"}).eq("id",order.id);if(saved.error)throw saved.error;
+          const {syncZetioraOrder}=await import("./zetiora.server");const synced=await syncZetioraOrder(supabase,order.id,businessId);
+          paymentUrl=synced.ok? synced.paymentUrl??null:null;syncFailed=!synced.ok;
+        }
+        if(a.customer_name)await supabase.from("contacts").update({name:customer}).eq("id",contactId);
+        await supabase.from("contacts").update({stage:"ORDERED"}).eq("id",contactId);
+        receipt=buildReceipt({orderNumber:order.order_number,customer,address,date:new Date(),items:lines,currency:order.currency,paymentMethod,businessName});
+        if(paymentUrl)receipt+=`\n\n💳 Lipa kwa usalama hapa:\n${paymentUrl}`;
+        if(syncFailed)receipt+="\n\nOda imehifadhiwa hapa; Marketplace bado haijathibitisha. Mmiliki anaweza kujaribu sync tena. Jumla ya mwisho itaonekana kwenye malipo ya Marketplace.";
+        cart=[];
+        return {ok:true,order_number:order.order_number,total:order.total,marketplace_synced:!syncFailed,note:"Receipt is sent automatically. Do not claim paid or shipped."};
       }
       case "get_order_status": {
         const { data } = await supabase.from("orders").select("order_number, status, total, currency, created_at").eq("business_id", businessId).eq("contact_id", contactId).order("created_at", { ascending: false }).limit(5);
         return { ok: true, orders: data ?? [] };
+      }
+      case "create_booking": {
+        if(!plan.bookings)return {ok:false,error:"Booking inahitaji Growth au Business."};
+        const date=new Date(String(a.starts_at??""));
+        if(!Number.isFinite(date.getTime())||date.getTime()<=Date.now())return {ok:false,error:"Tarehe na saa ya baadaye inahitajika; timezone +03:00."};
+        const service=String(a.service??"").trim();if(!service)return {ok:false,error:"Jina la huduma linahitajika."};
+        const r=await supabase.from("bookings").upsert({business_id:businessId,contact_id:contactId,conversation_id:conversationId,service,starts_at:date.toISOString(),notes:String(a.notes??"")},{onConflict:"conversation_id,service,starts_at"}).select("id,status").single();
+        return r.error?{ok:false,error:r.error.message}:{ok:true,booking:r.data,note:"Booking request is PENDING owner confirmation, not guaranteed availability."};
+      }
+      case "get_branches": {
+        if(!plan.branches)return {ok:false,error:"Matawi yanahitaji Business."};
+        const r=await supabase.from("shop_branches").select("name,location,price_notes").eq("business_id",businessId);return r.error?{ok:false,error:r.error.message}:{ok:true,branches:r.data};
       }
       case "handoff_to_human":
         handoff = true;
@@ -294,6 +306,7 @@ export async function buildAiReply(supabaseIn: Client, input: BuildAiReplyInput)
     prompt?.system_prompt ?? "Wewe ni msaidizi wa mauzo wa biashara hii kwenye WhatsApp.",
     `Personality: ${prompt?.personality ?? "Friendly"}. Response length: ${prompt?.response_length ?? "SHORT"}.`,
     "",
+    `PLAN CAPABILITIES: orders=${plan.orders}, bookings=${plan.bookings}, branches=${plan.branches}. For unsupported actions handoff to the owner; never claim completion.`,
     "BUSINESS PROFILE",
     `Name: ${businessName}`,
     settings?.description ? `About: ${settings.description}` : "",

@@ -11,6 +11,11 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (s: Record<string, unknown>): {zetiora_seller_id?: string; expires?: string; signature?: string} => ({
+    ...(typeof s["zetiora_seller_id"] === "string" ? {zetiora_seller_id:s["zetiora_seller_id"]} : {}),
+    ...(typeof s["expires"] === "string" || typeof s["expires"] === "number" ? {expires:String(s["expires"])} : {}),
+    ...(typeof s["signature"] === "string" ? {signature:s["signature"]} : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Sign in — WhatsApp AI Assistant" },
@@ -34,10 +39,12 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const navigate = useNavigate();
   const { session, loading, isSuperAdmin } = useAuth();
+  const search = Route.useSearch();
 
   useEffect(() => {
     if (!loading && session) {
-      void navigate({ to: isSuperAdmin ? "/admin" : "/app" });
+      if (isSuperAdmin) void navigate({to:"/admin"});
+      else void navigate({to:"/app",search});
     }
   }, [session, loading, isSuperAdmin, navigate]);
 

@@ -77,7 +77,9 @@ function UsagePage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <Meter label="Majibu ya AI" used={sub.ai_replies_used ?? 0} max={plan.maxAiReplies} />
+          {plan.maxAiReplies === null ? <p className="text-sm text-foreground">Majibu ya AI hayahesabiwi kwenye kifurushi hiki.</p> : <Meter label="Majibu ya AI" used={sub.ai_replies_used ?? 0} max={plan.maxAiReplies} />}
+          <p className="text-sm text-muted-foreground">Malipo: {sub.billing_cycle === "ANNUAL" ? "Mwaka" : "Mwezi"} · Marketplace: {sub.marketplace_addon ? "Imewashwa" : "Haijawashwa"}</p>
+          {sub.pending_plan_id && <p>Kushuka kwenda {getPlan(sub.pending_plan_id).name} kunasubiri kipindi kijacho.</p>}
           <Meter label="Bidhaa" used={productCount} max={plan.maxProducts} />
         </CardContent>
       </Card>
@@ -92,7 +94,7 @@ function UsagePage() {
         <h2 className="mb-3 text-lg font-semibold text-foreground">Vifurushi vyote</h2>
         <PlanCards
           currentId={plan.id}
-          onPick={(id) => toast.info(`Kuchagua ${getPlan(id).name}, lipia kisha wasiliana nasi ili tukuwashie.`)}
+          onPick={(id, annual, marketplace) => toast.info(`Ombi: ${getPlan(id).name}, ${annual ? "mwaka" : "mwezi"}${marketplace ? " + Marketplace" : ""}. Uanzishaji unahitaji malipo kuthibitishwa na msimamizi.`)}
         />
       </div>
     </div>

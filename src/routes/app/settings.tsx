@@ -101,6 +101,7 @@ function SettingsPage() {
         title="Settings"
         description="These details are used by the assistant when it answers customers."
       />
+      <Card className="mb-5 max-w-3xl"><CardContent className="space-y-2 py-5"><h2 className="font-semibold">Zetiora Marketplace</h2><p className="text-sm">Business ID: <code className="break-all">{businessId}</code></p><p className="text-sm text-muted-foreground">Nakili ID hii kwenye zetiora.co.tz/seller/whatsapp. Duka linaunganishwa kupitia seva iliyothibitishwa; seller ID kwenye link pekee haitoshi.</p></CardContent></Card>
       <Card className="max-w-3xl">
         <CardContent className="grid gap-4 py-6 sm:grid-cols-2">
           {FIELDS.map(([key, labelText, multiline]) => (

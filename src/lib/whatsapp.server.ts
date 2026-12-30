@@ -89,3 +89,7 @@ export const whatsappWorker: WhatsappService = {
   getQr: ({ businessId, accountId }) =>
     call<QrCode>("/whatsapp/qr", { method: "GET", query: { businessId, accountId } }),
 };
+
+export function sendWhatsappText(input: { businessId: string; accountId: string; phone: string; message: string; idempotencyKey?: string }) {
+  return call<{ok: true}>("/whatsapp/send",{method:"POST",body:input});
+}

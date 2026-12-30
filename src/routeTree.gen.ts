@@ -32,6 +32,9 @@ import { Route as AppUsageRouteImport } from './routes/app/usage'
 import { Route as AppWhatsappRouteImport } from './routes/app/whatsapp'
 import { Route as ApiPublicWhatsappConnectionStateRouteImport } from './routes/api/public/whatsapp/connection-state'
 import { Route as ApiPublicWhatsappInboundMessageRouteImport } from './routes/api/public/whatsapp/inbound-message'
+import { Route as ApiPublicZetioraLinkRouteImport } from './routes/api/public/zetiora/link'
+import { Route as ApiPublicZetioraOrderStatusRouteImport } from './routes/api/public/zetiora/order-status'
+import { Route as ApiPublicZetioraSyncProductsRouteImport } from './routes/api/public/zetiora/sync-products'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -150,6 +153,23 @@ const ApiPublicWhatsappInboundMessageRoute =
     path: '/api/public/whatsapp/inbound-message',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicZetioraLinkRoute = ApiPublicZetioraLinkRouteImport.update({
+  id: '/api/public/zetiora/link',
+  path: '/api/public/zetiora/link',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicZetioraOrderStatusRoute =
+  ApiPublicZetioraOrderStatusRouteImport.update({
+    id: '/api/public/zetiora/order-status',
+    path: '/api/public/zetiora/order-status',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicZetioraSyncProductsRoute =
+  ApiPublicZetioraSyncProductsRouteImport.update({
+    id: '/api/public/zetiora/sync-products',
+    path: '/api/public/zetiora/sync-products',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -175,6 +195,9 @@ export interface FileRoutesByFullPath {
   '/app/': typeof AppIndexRoute
   '/api/public/whatsapp/connection-state': typeof ApiPublicWhatsappConnectionStateRoute
   '/api/public/whatsapp/inbound-message': typeof ApiPublicWhatsappInboundMessageRoute
+  '/api/public/zetiora/link': typeof ApiPublicZetioraLinkRoute
+  '/api/public/zetiora/order-status': typeof ApiPublicZetioraOrderStatusRoute
+  '/api/public/zetiora/sync-products': typeof ApiPublicZetioraSyncProductsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -198,6 +221,9 @@ export interface FileRoutesByTo {
   '/app': typeof AppIndexRoute
   '/api/public/whatsapp/connection-state': typeof ApiPublicWhatsappConnectionStateRoute
   '/api/public/whatsapp/inbound-message': typeof ApiPublicWhatsappInboundMessageRoute
+  '/api/public/zetiora/link': typeof ApiPublicZetioraLinkRoute
+  '/api/public/zetiora/order-status': typeof ApiPublicZetioraOrderStatusRoute
+  '/api/public/zetiora/sync-products': typeof ApiPublicZetioraSyncProductsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -224,6 +250,9 @@ export interface FileRoutesById {
   '/app/': typeof AppIndexRoute
   '/api/public/whatsapp/connection-state': typeof ApiPublicWhatsappConnectionStateRoute
   '/api/public/whatsapp/inbound-message': typeof ApiPublicWhatsappInboundMessageRoute
+  '/api/public/zetiora/link': typeof ApiPublicZetioraLinkRoute
+  '/api/public/zetiora/order-status': typeof ApiPublicZetioraOrderStatusRoute
+  '/api/public/zetiora/sync-products': typeof ApiPublicZetioraSyncProductsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -251,6 +280,9 @@ export interface FileRouteTypes {
     | '/app/'
     | '/api/public/whatsapp/connection-state'
     | '/api/public/whatsapp/inbound-message'
+    | '/api/public/zetiora/link'
+    | '/api/public/zetiora/order-status'
+    | '/api/public/zetiora/sync-products'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -274,6 +306,9 @@ export interface FileRouteTypes {
     | '/app'
     | '/api/public/whatsapp/connection-state'
     | '/api/public/whatsapp/inbound-message'
+    | '/api/public/zetiora/link'
+    | '/api/public/zetiora/order-status'
+    | '/api/public/zetiora/sync-products'
   id:
     | '__root__'
     | '/'
@@ -299,6 +334,9 @@ export interface FileRouteTypes {
     | '/app/'
     | '/api/public/whatsapp/connection-state'
     | '/api/public/whatsapp/inbound-message'
+    | '/api/public/zetiora/link'
+    | '/api/public/zetiora/order-status'
+    | '/api/public/zetiora/sync-products'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -308,6 +346,9 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ApiPublicWhatsappConnectionStateRoute: typeof ApiPublicWhatsappConnectionStateRoute
   ApiPublicWhatsappInboundMessageRoute: typeof ApiPublicWhatsappInboundMessageRoute
+  ApiPublicZetioraLinkRoute: typeof ApiPublicZetioraLinkRoute
+  ApiPublicZetioraOrderStatusRoute: typeof ApiPublicZetioraOrderStatusRoute
+  ApiPublicZetioraSyncProductsRoute: typeof ApiPublicZetioraSyncProductsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -473,6 +514,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWhatsappInboundMessageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/zetiora/link': {
+      id: '/api/public/zetiora/link'
+      path: '/api/public/zetiora/link'
+      fullPath: '/api/public/zetiora/link'
+      preLoaderRoute: typeof ApiPublicZetioraLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/zetiora/order-status': {
+      id: '/api/public/zetiora/order-status'
+      path: '/api/public/zetiora/order-status'
+      fullPath: '/api/public/zetiora/order-status'
+      preLoaderRoute: typeof ApiPublicZetioraOrderStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/zetiora/sync-products': {
+      id: '/api/public/zetiora/sync-products'
+      path: '/api/public/zetiora/sync-products'
+      fullPath: '/api/public/zetiora/sync-products'
+      preLoaderRoute: typeof ApiPublicZetioraSyncProductsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -537,6 +599,9 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ApiPublicWhatsappConnectionStateRoute: ApiPublicWhatsappConnectionStateRoute,
   ApiPublicWhatsappInboundMessageRoute: ApiPublicWhatsappInboundMessageRoute,
+  ApiPublicZetioraLinkRoute: ApiPublicZetioraLinkRoute,
+  ApiPublicZetioraOrderStatusRoute: ApiPublicZetioraOrderStatusRoute,
+  ApiPublicZetioraSyncProductsRoute: ApiPublicZetioraSyncProductsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

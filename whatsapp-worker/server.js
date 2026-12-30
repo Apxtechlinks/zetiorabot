@@ -32,9 +32,9 @@ import makeWASocket, {
 const processedIds = new Set();
 const chatQueues = new Map();
 function enqueue(key, fn) {
-  const run = (chatQueues.get(key) || Promise.resolve()).then(fn).catch((e) => logger?.error?.({ err: String(e) }, "queued message failed"));
+  const run = (chatQueues.get(key) || Promise.resolve()).catch(() => {}).then(fn);
   chatQueues.set(key, run);
-  run.finally(() => { if (chatQueues.get(key) === run) chatQueues.delete(key); });
+  void run.then(() => { if (chatQueues.get(key) === run) chatQueues.delete(key); }, (e) => { if (chatQueues.get(key) === run) chatQueues.delete(key); logger.error({err:String(e)}, "queued message failed"); });
   return run;
 }
 
@@ -417,6 +417,32 @@ app.get("/whatsapp/pairing-code", async (req, res) => {
     return res.status(409).json({ message: session.lastError || "Pairing code not ready yet" });
   }
   res.json({ code: session.pairingCode, expiresAt: session.pairingExpiresAt ?? null });
+});
+
+app.post("/whatsapp/send", async (req, res) => {
+  const { businessId, accountId, phone, message, idempotencyKey } = req.body || {};
+  if (typeof businessId !== "string" || typeof accountId !== "string" || typeof phone !== "string" || typeof message !== "string" || !message.trim() || message.length > 4000) return res.status(400).json({ message: "Invalid send request" });
+  const session = sessions.get(accountId);
+  if (session?.businessId !== businessId) return res.status(403).json({ message: "Account does not belong to business" });
+  if (!session?.sock || session.connectionState !== "CONNECTED") return res.status(409).json({ message: "WhatsApp account is not connected" });
+  const digits = phone.replace(/\D/g, "");
+  if (!/^[0-9]{7,15}$/.test(digits)) return res.status(400).json({ message: "Invalid phone number" });
+  if (idempotencyKey && !/^[a-zA-Z0-9-]{1,160}$/.test(idempotencyKey)) return res.status(400).json({message:"Invalid idempotency key"});
+  try {
+    await enqueue(`send:${accountId}:${digits}`, async () => {
+      const ledger = path.join(sessionDir(accountId), "outbound-sent.json");
+      let sent = {};
+      try { sent = JSON.parse(fs.readFileSync(ledger, "utf8")); } catch { /* first send */ }
+      if (idempotencyKey && sent[idempotencyKey]) return;
+      await session.sock.sendMessage(`${digits}@s.whatsapp.net`, {text: message});
+      if (idempotencyKey) {
+        sent[idempotencyKey] = Date.now();
+        sent = Object.fromEntries(Object.entries(sent).filter(([,t]) => Number(t) > Date.now()-30*86400000));
+        const temp = `${ledger}.tmp`; fs.writeFileSync(temp, JSON.stringify(sent)); fs.renameSync(temp, ledger);
+      }
+    });
+    res.json({ok:true});
+  } catch (error) { logger.error({err:String(error)}, "outbound send failed"); res.status(503).json({message:"WhatsApp send failed"}); }
 });
 
 app.listen(PORT, () => logger.info(`WhatsApp worker listening on :${PORT} -> ${APP_URL}`));

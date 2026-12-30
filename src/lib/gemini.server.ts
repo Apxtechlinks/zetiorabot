@@ -25,6 +25,8 @@ const obj = (properties: Record<string, unknown>, required: string[] = []) => ({
 });
 
 export const SALES_TOOLS = [
+  {name:"create_booking",description:"Create a service booking request, PENDING owner confirmation. Ask service, date and time first, do not invent available slots.",parameters:obj({service:{type:"string"},starts_at:{type:"string",description:"ISO timestamp with +03:00 Tanzania timezone"},notes:{type:"string"}},["service","starts_at"])},
+  {name:"get_branches",description:"Read branch locations and branch-specific price notes. Do not invent branch prices.",parameters:obj({})},
   { name: "search_products", description: "Search the live catalog. Return one product when the customer names a specific one; several (3-5) for broad requests.", parameters: obj({ query: { type: "string" }, max_results: { type: "integer" } }, ["query"]) },
   { name: "get_product", description: "Get one product by id.", parameters: obj({ product_id: { type: "string" } }, ["product_id"]) },
   { name: "get_cart", description: "Get the current customer's cart.", parameters: obj({ note: { type: "string" } }) },

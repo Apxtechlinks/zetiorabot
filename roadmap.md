@@ -16,3 +16,11 @@
 - [x] Complete Railway deployment files, environment template and step-by-step guide
 - [x] Verify deployment configuration and preview after package update (build OK; public pages render without runtime errors; Railway Docker deployment still needs external verification)
 - [ ] Verify external deployment with a new independent backend (needs user's hosting account and new backend credentials)
+
+## Current request
+- [ ] New subscriptions, monthly/annual pricing and Marketplace add-on
+- [ ] Protected catalog/link/order-status integration and worker text sending
+- [ ] Reliable order creation, receipts and retryable Marketplace delivery
+- [ ] Growth bookings/reports and Business branches/staff/account limits
+- [ ] Tests and downloadable source with external deployment instructions
+- [ ] Live Marketplace/WhatsApp verification (needs both deployments, shared secret and phone)

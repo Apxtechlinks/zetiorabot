@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798623978497,
+      "tag": "0000_zetiora_integration_and_shop_plans",
+      "breakpoints": true
+    }
+  ]
+}
