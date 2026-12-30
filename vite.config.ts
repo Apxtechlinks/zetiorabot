@@ -7,8 +7,10 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
-  // Outside Lovable (e.g. Railway) build a plain Node server: .output/server/index.mjs
-  nitro: { preset: "node-server" },
+  // Vercel builds .vercel/output; Railway/Node builds .output/server/index.mjs
+  nitro: {
+    preset: process.env.VERCEL ? "vercel" : "node-server",
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
